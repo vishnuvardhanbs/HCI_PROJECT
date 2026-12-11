@@ -1,0 +1,12 @@
+.web-venv/
+.web-models/
+*.egg-info/
+__pycache__/
+.venv/
+venv/
+.DS_Store
+.pytest_cache/
+.env
+.env.*
+!.env.example
+/Screen Recording*.mov

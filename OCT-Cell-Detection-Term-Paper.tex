@@ -1,0 +1,127 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern,amsmath,booktabs,tabularx,tikz,xurl}
+\usepackage[margin=22mm]{geometry}
+\usepackage[hidelinks]{hyperref}
+\usetikzlibrary{arrows.meta}
+\definecolor{chamberblue}{HTML}{526D81}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\setlength{\emergencystretch}{2em}
+\begin{document}
+\begin{center}
+{\LARGE\bfseries Human Computer Interaction in OCT Cell Detection\par}
+\medskip
+{\large Human Computer Interaction Term Paper\par}
+\medskip
+BS Vishnu Vardhan \quad Roll No. 23MCCE25 \quad 7th Semester
+\end{center}
+
+\section{Abstract}
+I developed a local web interface for detecting and reviewing candidate inflammatory cells in anterior segment optical coherence tomography (AS-OCT). The system isolates the anterior chamber, detects cell-like spots, and shows accepted detections on the original scan. I also fitted a regularized logistic regression using a 42-eye count-and-grade reference table. The model relates the detected count to a recorded inflammation grade of 0.5+ or higher under the reference model.
+
+The human--computer interaction design applies Goals, Operators, Methods, and Selection Rules (GOMS) to the tasks of loading a scan, running detection, inspecting the evidence, and exporting coordinates. The interface keeps the scan and the results together so I can review what produced the count. The bundled 1,598 \(\times\) 1,465 pixel scan produced four detections and a 38\% fitted reference estimate. This verified the scan-to-result workflow. Detector accuracy on local scans, disease probability, and usability performance require separate evaluation.
+
+Keywords: anterior segment OCT, anterior chamber, cell detection, inflammation grading, GOMS, human--computer interaction
+
+\clearpage
+\section{Introduction}
+Anterior uveitis involves inflammation in the front of the eye. When examining the anterior chamber, an ophthalmologist can record the number of visible inflammatory cells as an ordinal grade. Swept-source AS-OCT provides another view of this region. Small, bright structures can appear in the chamber, and an image-processing workflow can count them without requiring the user to locate every spot manually. Published work has reported an association between OCT counts and clinician-assigned inflammation grades \cite{pillar}. The measurement still depends on how the image was acquired, what area or scan was counted, and how the algorithm handles noise.
+
+My project starts with a practical research question. Can a person take a single AS-OCT scan, obtain a repeatable automated count, and inspect the evidence behind that count in a browser? I use the published Minuscule Cell Detection (MCD) method as the image-analysis component \cite{mcd}. The browser accepts an input image, presents the proposed cell locations in context, and provides coordinates for follow-up analysis. A second question is whether the resulting count can be compared with historical clinician grades. I use a small reference table to explore that relationship while keeping the meaning of the score visible.
+
+The reference file \cite{dataset} contains 42 eye records, with 26 at grade zero and 16 at grade 0.5+ or higher. Each record includes a machine count and a clinician grade. The file does not include confirmed disease diagnoses or an acquisition protocol verified against this implementation. That sets the scope of the work. I can demonstrate an association between recorded count and grade, and I can pass an MCD count through the fitted model as a research comparison. Estimating the likelihood of anterior uveitis for an individual eye would require a separate dataset and validation \cite{tripod}.
+
+From an HCI perspective, the challenge is to make the distinction between measurement and interpretation easy to understand during a routine task. A single count does not show where the detector looked or which spots it accepted. The original scan, chamber mask, and cell overlay let the reviewer inspect those stages. The interface shows the count in the detection panel and places the grade comparison in its own panel, with its reference population and limitations visible.
+
+I use GOMS \cite{goms} to describe the procedural knowledge required for that workflow. A reviewer needs to choose a source, start the analysis, recognize when it is complete, and select a way to examine or export the result. GOMS helps identify the decisions that the interface should make explicit. It also gives me a concrete basis for a later usability study in which I could observe whether users complete the task and correctly explain the estimate.
+
+The implementation therefore has two outputs that serve different review questions. The marked image answers where the detector found a candidate cell that passed its classifier. The statistical panel answers how that count behaves in the historical grade model. Users can still inspect and export detections when the grade comparison is unavailable. This distinction also guides my evaluation: I test the scan workflow as software, then consider model validity and usability as separate research questions.
+
+\clearpage
+\section{Architecture and Design Rationale}
+\begin{center}
+\begin{tikzpicture}[
+box/.style={draw=chamberblue,fill=chamberblue!10,rounded corners=2pt,
+  align=center,text width=4.3cm,minimum height=1.1cm,font=\small},
+link/.style={-{Latex[length=2mm]},draw=chamberblue,thick}]
+\node[box] (upload) at (0,0) {\textbf{Browser input}\\Choose scan or use sample};
+\node[box] (flask) at (5.4,0) {\textbf{Local Flask service}\\Validate and decode image};
+\node[box] (mcd) at (10.8,0) {\textbf{MCD detector}\\Mask, candidates and count};
+\node[box] (model) at (10.8,-2.6) {\textbf{Reference model}\\Logistic score from count};
+\node[box] (response) at (5.4,-2.6) {\textbf{Analysis response}\\Coordinates, mask and score};
+\node[box] (review) at (0,-2.6) {\textbf{Browser review}\\Toggle overlays or export CSV};
+\draw[link] (upload) -- (flask);
+\draw[link] (flask) -- (mcd);
+\draw[link] (mcd) -- (model);
+\draw[link] (model) -- (response);
+\draw[link] (response) -- (review);
+\draw[link] ([xshift=-9mm]mcd.south) -- ++(0,-.5)
+   -| node[pos=.25,above,font=\scriptsize] {Detection data} (response.north);
+\end{tikzpicture}
+
+\small\textit{Figure 1. Local architecture and flow of scan data.}
+\end{center}
+
+\subsection*{Why I chose a local layered architecture}
+The browser is responsible for image selection, progress, visual review, and export. Flask validates and decodes the input before the Python pipeline runs. The detector returns a chamber mask, candidate count, and cell coordinates. The grade-reference model consumes the accepted count and returns a fitted estimate when the count falls within the reference range. The service sends these outputs together so the image and its overlays can be reviewed as one result.
+
+I chose local execution because the detector uses Python and pretrained model files, while the browser is suitable for interaction and rendering. Keeping analysis on the device also avoids transmitting scans to an external service. I separated measurement from the reference fit so a missing reference file or an out-of-range count does not hide the detection result. Cell locations remain available for inspection and export.
+
+\subsection*{Applying GOMS to the review workflow}
+\begin{tabularx}{\linewidth}{@{}p{.23\linewidth}X@{}}
+\toprule
+\textbf{GOMS element} & \textbf{How it appears in the interface} \\
+\midrule
+Goal & Obtain and inspect the cell count for one scan. \\
+Operators & Choose a file, press Run detection, read progress, inspect the scan, toggle a layer, or download coordinates. \\
+Methods & Upload and analyze a scan for a research task. Use the bundled scan for a demonstration. In either method, read the count and inspect relevant overlays. \\
+Selection rules & Choose an available scan for review or the sample for practice. Show the chamber layer to check coverage. Export when coordinates are needed in another tool. \\
+\bottomrule
+\end{tabularx}
+
+Keeping the same review method after either input choice reduces the procedure a user has to learn. During processing, the interface disables repeat submission and shows status. The result view gives the reviewer a way to check a number against its visual evidence before exporting it.
+
+\clearpage
+\section{Implementation and Models}
+\subsection*{Scan processing}
+The browser sends the selected scan as a multipart request to Flask. The service checks that it is a readable single-frame PNG, JPEG, TIFF, or BMP within its size limits, then saves it temporarily. MCD converts the input to grayscale, denoises it, and generates point prompts for the Segment Anything Model (SAM ViT-B). SAM uses the prompts to produce a chamber mask \cite{sam}. Restricting subsequent processing to that mask reduces the area where unrelated structures can create detections.
+
+Within the mask, the detector applies intensity thresholding and component-size filtering to find candidate bright regions. It extracts a patch around each candidate centroid. A trained spatial-attention classifier evaluates the patches and keeps those predicted to contain a cell. The count is the number of retained locations. OpenCV and Pillow support image decoding and encoding. PyTorch and torchvision run the pretrained models. HTML, CSS, and JavaScript provide the browser interface, and Canvas draws the results.
+
+\subsection*{Statistical model for the inflammation reference}
+I used regularized logistic regression in scikit-learn because the outcome is binary and the reference dataset is small. I mapped grades 0.5+ and above to 1 and grade zero to 0. The predictor is log(1 + c), where c is the machine count. This transformation preserves zero and compresses the wide count range. L2 regularization restrains coefficient size. The fitted probability is:
+
+\[p=\frac{1}{1+\exp\!\left[-\left(\beta_0+\beta_1\log(1+c)\right)\right]}.\]
+The service fits to one copy of the 42-eye table and caches the fit. It withholds the estimate when the chamber mask is empty, the reference file is unavailable or invalid, or the count is outside the observed 0--152 range. When a score is available, the interface labels it as a reference estimate. GOMS helps explain the actions needed to obtain it, while the interface wording communicates what it represents.
+
+\subsection*{Reproducing the setup}
+From the MCD folder, use a Python version supported by PyTorch and run the following commands. Keep the reference CSV in the adjacent datasets folder.
+
+\begin{verbatim}
+python3 -m venv .web-venv
+.web-venv/bin/python -m pip install -e . -r web/requirements.txt
+.web-venv/bin/python web/app.py
+\end{verbatim}
+Open \url{http://127.0.0.1:8766}, choose a scan or use the sample, and select Run detection. On macOS, Open MCD.command starts the server after setup. The first run may download pretrained weights.
+
+\clearpage
+\section{Testing Results and Conclusion}
+I tested the bundled scan through the actual detector and the reference scoring endpoint. The 1,598 \(\times\) 1,465 pixel image returned four candidate regions and four accepted cells. The browser showed the count and enabled the overlays and coordinate export. The chamber overlay toggle responded during browser testing. A malformed upload returned HTTP 400. I checked that the reference fit used 42 eyes with 16 positive grades, that the fitted estimate increased across tested counts, and that an out-of-range count or missing CSV produced an unavailable estimate.
+
+Four detections mapped to 0.3838, shown as 38\%. This is one fitted reference result. The scan has no verified diagnosis or expert cell labels for this test, so it cannot establish local sensitivity, specificity, counting error, or score calibration. The MCD authors report an overall count mean absolute error of 0.85 cells per image in their own evaluation \cite{mcd}. That published measurement applies to their evaluation data. No local clinical accuracy or GOMS task-time improvement was measured.
+
+The prototype demonstrates a complete research workflow from scan to reviewable evidence. For further evaluation, I would measure cell-count error and detection precision and recall against expert annotations, then assess grade or disease prediction on separate patients using matched MCD counts and clinical labels \cite{tripod}. A user study would also test task completion, recovery from an invalid upload, and whether the wording prevents the reference percentage from being read as a diagnosis.
+
+\begingroup\small
+\begin{thebibliography}{6}
+\bibitem{mcd} Chen, B., Solebo, A. L., Shi, D., Wu, J., \& Taylor, P. (2025). Minuscule Cell Detection in AS-OCT Images with Progressive Field-of-View Focusing. MICCAI. \url{https://arxiv.org/abs/2503.12249}
+\bibitem{pillar} Pillar, S., et al. (2025). Automated quantification of anterior chamber cells using swept-source anterior segment optical coherence tomography. Journal of Ophthalmic Inflammation and Infection, 15, 3. doi:10.1186/s12348-025-00456-y
+\bibitem{goms} John, B. E., \& Kieras, D. E. (1996). Using GOMS for user interface design and evaluation: Which technique? ACM TOCHI, 3(4), 287--319. doi:10.1145/235833.236050
+\bibitem{sam} Kirillov, A., et al. (2023). Segment Anything. ICCV, 4015--4026. \url{https://arxiv.org/abs/2304.02643}
+\bibitem{tripod} Collins, G. S., et al. (2024). TRIPOD+AI statement. BMJ, 385, e078378. doi:10.1136/bmj-2023-078378
+\bibitem{dataset} Project reference data. dataset5\_42\_eyes\_2022.csv. Local eye-level count-and-grade table, 42 records.
+\end{thebibliography}
+\endgroup
+\end{document}

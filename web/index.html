@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MCD · AS-OCT Cell Analysis</title>
+<link rel="stylesheet" href="/assets/style.css">
+<script src="/assets/app.js" defer></script>
+</head>
+<body>
+<header class="top"><div class="frame top-inner">
+  <span class="brand"><span class="mark" aria-hidden="true">◉</span> MCD Imaging</span>
+  <span class="top-note">Research workstation</span>
+</div></header>
+<main class="frame">
+  <div class="intro">
+    <p class="eyebrow">Anterior segment OCT</p>
+    <h1>Inflammatory cell detection</h1>
+    <p>Inspect an AS-OCT scan, isolate the anterior chamber, and review the cells detected by MCD.</p>
+  </div>
+  <div class="layout">
+    <section class="viewer" aria-labelledby="viewer-title">
+      <div class="viewer-head"><div><h2 id="viewer-title">Scan viewer</h2><p id="filename">Bundled AS-OCT example</p></div><span id="resolution"></span></div>
+      <div class="viewport">
+        <img id="scan-preview" src="/sample" alt="Anterior segment OCT scan">
+        <canvas id="analysis-view" role="img" aria-label="Analyzed OCT scan with the selected overlays" hidden></canvas>
+      </div>
+      <div class="layers" aria-label="Scan layers">
+        <label><input id="show-cells" type="checkbox" checked disabled><span class="swatch cell"></span> Detected cells</label>
+        <label><input id="show-mask" type="checkbox" disabled><span class="swatch mask"></span> Chamber mask</label>
+      </div>
+    </section>
+    <aside class="sidebar">
+      <section class="panel" aria-labelledby="input-title">
+        <h2 id="input-title">Analyze a scan</h2>
+        <div class="input-group">
+          <label class="choose" for="scan"><span aria-hidden="true">＋</span> Choose an image</label>
+          <input id="scan" type="file" accept=".png,.jpg,.jpeg,.tiff,.tif,.bmp">
+          <p class="hint">PNG, JPEG, TIFF, BMP · up to 25 MB</p>
+        </div>
+        <div class="actions"><button class="primary" id="analyze" type="button">Run detection</button><button class="secondary" id="sample" type="button">Use sample</button></div>
+        <p id="status" class="status" role="status">Sample ready to analyze.</p>
+      </section>
+      <section class="panel" aria-labelledby="results-title">
+        <h2 id="results-title">Detection results</h2>
+        <div class="metrics">
+          <div><strong id="count">—</strong><span>Detected cells</span></div>
+          <div><strong id="candidates">—</strong><span>Candidate regions</span></div>
+        </div>
+        <button class="secondary download" id="export" type="button" disabled>Download cell coordinates</button>
+      </section>
+      <section class="panel" aria-labelledby="reference-title">
+        <h2 id="reference-title">Inflammation grade reference</h2>
+        <div class="reference-output" id="reference-output" role="status">Run detection to compare the count.</div>
+        <p class="hint">Models a recorded inflammation grade of 0.5+ or higher in the reference data. Disease probability is unavailable.</p>
+        <p class="hint">Research only. The reference counts came from a different or unverified counting protocol.</p>
+      </section>
+    </aside>
+  </div>
+  <footer>Images are processed on this computer. Results are for research use.</footer>
+</main>
+</body>
+</html>
